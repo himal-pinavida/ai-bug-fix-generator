@@ -149,8 +149,8 @@ npm run build:types  # build packages/types/dist (CommonJS + .d.ts); never edit 
 ```
 
 The `build`, `typecheck`, `test`, `test:unit` and `test:e2e` scripts build the package first through
-their `pre*` hooks, so any deployment that runs `npm ci && npm run build` builds it too. If you run `tsc` or `jest`
-directly, run `npm run build:types` first. `npm run typecheck` also compiles a Next.js-style consumer
+their `pre*` hooks, so any deployment that runs `npm ci && npm run build` builds it too. If you run
+`tsc` or `jest` directly, run `npm run build:types` first. `npm run typecheck` also compiles a Next.js-style consumer
 fixture (bundler module resolution) against the package.
 
 ## Tests
