@@ -1,15 +1,17 @@
-import { AiFixPayload, STANDARD_AI_DISCLAIMER } from '../src/ai/ai-fix-payload';
+import { STANDARD_AI_DISCLAIMER } from '@ai-fix/types';
+import { AiFixPayload } from '../src/ai/ai-fix-payload';
 import { AiProvider } from '../src/ai/ai-provider';
 import { FixPrompt } from '../src/ai/fix-prompt';
 import { LogRecord, LogSink } from '../src/common/log-sink';
 
 export function makeAiFixPayload(overrides: Partial<AiFixPayload> = {}): AiFixPayload {
   const payload = new AiFixPayload();
-  payload.fixed_code = 'const answer = 42;';
+  payload.fixedCode = 'const answer = 42;';
   payload.explanation = 'The value was never assigned.';
-  payload.root_cause = 'A missing initializer.';
-  payload.similar_issues = ['Related off-by-one bug'];
-  payload.test_suggestions = ['Assert answer === 42'];
+  payload.rootCause = 'A missing initializer.';
+  payload.similarIssues = ['Related off-by-one bug'];
+  payload.testSuggestions = ['Assert answer === 42'];
+  payload.inferredLanguage = 'typescript';
   payload.disclaimer = STANDARD_AI_DISCLAIMER;
   return Object.assign(payload, overrides);
 }

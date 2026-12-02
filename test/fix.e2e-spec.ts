@@ -1,6 +1,8 @@
 import request from 'supertest';
+import { FIX_RESPONSE_JSON_SCHEMA, FIX_RESPONSE_SCHEMA_VERSION } from '@ai-fix/types';
 import { loadAppConfig } from '../src/config/app-config';
 import { RecordingAiProvider } from './doubles';
+import { compileSchema } from './schema-validator';
 import { createTestApp, TestApp } from './test-app';
 
 const UUID_V4 =
@@ -21,7 +23,7 @@ describe('POST /api/fix (HTTP e2e)', () => {
     await harness.close();
   });
 
-  it('returns 201 with exactly six fields, a UUID header, and one constructed prompt', async () => {
+  it('returns 201 with the v1 contract (seven fields plus meta), a UUID header, and one constructed prompt', async () => {
     const response = await request(harness.app.getHttpServer()).post('/api/fix').send(VALID_BODY);
 
     expect(response.status).toBe(201);
@@ -29,13 +31,23 @@ describe('POST /api/fix (HTTP e2e)', () => {
     expect(Object.keys(response.body).sort()).toEqual([
       'disclaimer',
       'explanation',
-      'fixed_code',
-      'root_cause',
-      'similar_issues',
-      'test_suggestions',
+      'fixedCode',
+      'inferredLanguage',
+      'meta',
+      'rootCause',
+      'similarIssues',
+      'testSuggestions',
     ]);
+    expect(Object.keys(response.body.meta)).toEqual(['correlationId', 'schemaVersion']);
     const correlationId = response.headers['x-correlation-id'];
     expect(correlationId).toMatch(UUID_V4);
+    // Same ID in body and header: a second, separately minted UUID would also match UUID_V4 above.
+    expect(response.body.meta.correlationId).toBe(correlationId);
+    expect(response.body.meta.schemaVersion).toBe('1.0.0');
+    expect(response.body.meta.schemaVersion).toBe(FIX_RESPONSE_SCHEMA_VERSION);
+    const validate = compileSchema(FIX_RESPONSE_JSON_SCHEMA);
+    expect(validate(response.body)).toBe(true);
+    expect(validate.errors ?? null).toBeNull();
 
     // Asserting only "called" would pass with an empty or malformed prompt; compare the exact payload.
     expect(harness.provider?.calls).toBe(1);
@@ -150,6 +162,8 @@ describe('POST /api/fix (HTTP e2e)', () => {
     expect(first.headers['x-correlation-id']).toMatch(UUID_V4);
     expect(second.headers['x-correlation-id']).toMatch(UUID_V4);
     expect(first.headers['x-correlation-id']).not.toBe(second.headers['x-correlation-id']);
+    expect(first.body.meta.correlationId).toBe(first.headers['x-correlation-id']);
+    expect(second.body.meta.correlationId).toBe(second.headers['x-correlation-id']);
     expect(harness.provider?.calls).toBe(2);
   });
 
