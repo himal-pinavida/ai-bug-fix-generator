@@ -5,17 +5,25 @@
   "private": true,
   "license": "MIT",
   "scripts": {
+    "build:types": "npm run build -w @ai-fix/types",
+    "prebuild": "npm run build:types",
     "build": "nest build",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
-    "lint": "eslint \"{src,test}/**/*.ts\"",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint \"{src,test,packages/types/src,packages/types/test}/**/*.{ts,tsx}\"",
+    "pretypecheck": "npm run build:types",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck -w @ai-fix/types && npm run typecheck:consumers",
+    "typecheck:consumers": "tsc -p packages/types/test/consumer-fixture/tsconfig.json",
+    "pretest": "npm run build:types",
     "test": "jest --config jest.config.js --runInBand",
+    "pretest:unit": "npm run build:types",
     "test:unit": "jest --config jest.config.js --runInBand --testPathPattern \"\\.spec\\.ts$\"",
+    "pretest:e2e": "npm run build:types",
     "test:e2e": "jest --config jest.config.js --runInBand --testPathPattern \"\\.e2e-spec\\.ts$\""
   },
   "dependencies": {
+    "@ai-fix/types": "1.0.0",
     "@nestjs/axios": "^3.1.3",
     "@nestjs/common": "^10.4.15",
     "@nestjs/core": "^10.4.15",
@@ -37,13 +45,18 @@
     "@types/supertest": "^6.0.2",
     "@typescript-eslint/eslint-plugin": "^8.20.0",
     "@typescript-eslint/parser": "^8.20.0",
+    "ajv": "^8.20.0",
     "eslint": "^9.18.0",
     "jest": "^29.7.0",
+    "json-schema-to-ts": "^3.1.1",
     "supertest": "^7.0.0",
     "ts-jest": "^29.2.5",
     "ts-loader": "^9.5.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

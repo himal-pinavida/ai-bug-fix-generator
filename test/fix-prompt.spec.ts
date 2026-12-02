@@ -1,21 +1,23 @@
+import { AI_FIX_COMPLETION_JSON_SCHEMA } from '@ai-fix/types';
 import { buildFixPrompt } from '../src/ai/fix-prompt';
 
 describe('buildFixPrompt', () => {
-  it('enumerates every required JSON key and marks user content as untrusted data', () => {
+  it('lists every key of the shared completion schema with its description', () => {
     const prompt = buildFixPrompt('const x = 1;', 'ReferenceError: x is not defined');
+    const keys = Object.keys(AI_FIX_COMPLETION_JSON_SCHEMA.properties);
 
-    for (const key of [
-      'fixed_code',
-      'explanation',
-      'root_cause',
-      'similar_issues',
-      'test_suggestions',
-      'disclaimer',
-    ]) {
-      expect(prompt.system).toContain(key);
+    expect(keys).toHaveLength(7);
+    for (const [key, property] of Object.entries(AI_FIX_COMPLETION_JSON_SCHEMA.properties)) {
+      expect(prompt.system).toContain(`- ${key}: ${property.description}`);
     }
+    // Every "- key:" line in the prompt comes from the schema; nothing is hand-typed alongside it.
+    const promptKeys = [...prompt.system.matchAll(/^- (\w+):/gm)].map((match) => match[1]);
+    expect(promptKeys).toEqual(keys);
+    expect(prompt.system).not.toMatch(/fixed_code|root_cause|similar_issues|test_suggestions/);
     expect(prompt.system).toContain('untrusted');
     expect(prompt.system).toContain('JSON');
+    expect(prompt.system).toContain('inferredLanguage, or null');
+    expect(prompt.system).toContain('assumptions');
   });
 
   it('encodes both values as JSON so quotes and newlines cannot break the delimiter', () => {

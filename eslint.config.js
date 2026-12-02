@@ -3,7 +3,7 @@ const tseslint = require('typescript-eslint');
 
 module.exports = tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'eslint.config.js', 'jest.config.js'],
+    ignores: ['dist/**', 'packages/*/dist/**', 'node_modules/**', 'coverage/**', 'eslint.config.js', 'jest.config.js'],
   },
   ...tseslint.configs.recommended,
   {

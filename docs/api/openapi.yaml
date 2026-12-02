@@ -1,11 +1,16 @@
 openapi: 3.0.3
 info:
   title: AI Bug Fix Generator API
-  version: 1.0.0
+  version: 2.0.0
   description: |
-    Story 12 backend contract. POST /api/fix validates a pasted code snippet and error message,
-    proxies a JSON-mode request to an OpenAI-compatible provider, and returns six snake_case fields.
-    Every response carries a server-generated UUID v4 X-Correlation-Id header.
+    POST /api/fix validates a pasted code snippet and error message, proxies a JSON-mode request to an
+    OpenAI-compatible provider, and returns the @ai-fix/types fix-response contract v1 (schemaVersion
+    1.0.0): seven camelCase content fields plus a meta object. The request body stays snake_case.
+    Every response carries a server-generated UUID v4 X-Correlation-Id header; on success it is also
+    returned as meta.correlationId.
+
+    API version 2.0.0 is a breaking change from 1.0.0, whose success body was six snake_case fields.
+    The source of truth for the success body is packages/types (FIX_RESPONSE_JSON_SCHEMA).
 
     The total JSON request body is limited to 102,400 bytes (100 KB). Oversized bodies return 400
     with code PAYLOAD_TOO_LARGE; they do not return body-parser's default 413.
@@ -37,7 +42,7 @@ paths:
               error_message: 'AssertionError: expected 3 but received -1'
       responses:
         '201':
-          description: AI-generated fix. Exactly six fields.
+          description: AI-generated fix. Exactly seven content fields plus meta; no other keys.
           headers:
             X-Correlation-Id:
               $ref: '#/components/headers/XCorrelationId'
@@ -189,31 +194,83 @@ components:
     FixResponse:
       type: object
       additionalProperties: false
+      description: |
+        Fix-response contract v1 (schemaVersion 1.0.0). Mirrors FIX_RESPONSE_JSON_SCHEMA in
+        packages/types; every key is always present.
       required:
-        - fixed_code
+        - fixedCode
         - explanation
-        - root_cause
-        - similar_issues
-        - test_suggestions
+        - rootCause
+        - similarIssues
+        - testSuggestions
+        - inferredLanguage
         - disclaimer
+        - meta
       properties:
-        fixed_code:
+        fixedCode:
           type: string
+          minLength: 1
+          description: The corrected code snippet as raw source text, never wrapped in markdown fences.
         explanation:
           type: string
-        root_cause:
+          minLength: 1
+          description: Plain-language explanation of the fix, including any assumptions made.
+        rootCause:
           type: string
-        similar_issues:
+          nullable: true
+          description: Underlying cause of the error; null when it could not be determined.
+        similarIssues:
           type: array
           items:
             type: string
-        test_suggestions:
+          description: Related problems or references, one per item; empty when none were identified.
+        testSuggestions:
           type: array
           items:
             type: string
+          description: Unit-test suggestions for the corrected code, one per item; may be empty.
+        inferredLanguage:
+          type: string
+          nullable: true
+          description: |
+            Lower-case common name of the inferred programming language (e.g. "typescript"), used as
+            the syntax-highlight hint; null when unknown (a missing or blank model value becomes null).
         disclaimer:
           type: string
+          minLength: 1
           description: Non-empty; falls back to the standard AI-review notice if the provider omits it.
+        meta:
+          $ref: '#/components/schemas/FixResponseMeta'
+      example:
+        fixedCode: |-
+          function add(a, b) {
+            return a + b;
+          }
+        explanation: The operator subtracted instead of adding.
+        rootCause: Wrong arithmetic operator.
+        similarIssues:
+          - Related subtraction/division mistakes
+        testSuggestions:
+          - Assert add(1, 2) === 3
+        inferredLanguage: javascript
+        disclaimer: AI-generated suggestion — review and test before applying.
+        meta:
+          correlationId: 4c2b85e0-72a1-4cc4-be7a-1f8c6f1f6b6a
+          schemaVersion: '1.0.0'
+    FixResponseMeta:
+      type: object
+      additionalProperties: false
+      description: Server-populated request metadata.
+      required: [correlationId, schemaVersion]
+      properties:
+        correlationId:
+          type: string
+          format: uuid
+          description: Server-generated UUID v4; equal to the X-Correlation-Id response header.
+        schemaVersion:
+          type: string
+          enum: ['1.0.0']
+          description: Contract version of this body (FIX_RESPONSE_SCHEMA_VERSION).
     ErrorDetail:
       type: object
       additionalProperties: false

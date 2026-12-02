@@ -1,0 +1,30 @@
+{
+  "id": "chatcmpl-AhX3k9QeR2mT7vLpZ0sN4yBc",
+  "object": "chat.completion",
+  "created": 1764670203,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"fixedCode\":\"function add(a, b) {\\n  return a + b;\\n}\",\"explanation\":\"The function subtracted b from a instead of adding them. Assumed plain JavaScript running in Node.js.\",\"rootCause\":\"The wrong arithmetic operator (-) was used in the return statement.\",\"similarIssues\":[\"Using - instead of + when accumulating totals in reduce callbacks\",\"String concatenation instead of numeric addition when inputs are strings\"],\"testSuggestions\":[\"expect(add(1, 2)).toBe(3)\",\"expect(add(-1, 1)).toBe(0)\",\"expect(add(0.1, 0.2)).toBeCloseTo(0.3)\"],\"inferredLanguage\":\"javascript\",\"disclaimer\":\"AI-generated suggestion — review and test before applying.\"}",
+        "refusal": null
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 342,
+    "completion_tokens": 187,
+    "total_tokens": 529,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "system_fingerprint": "fp_0ba0d124f1"
+}

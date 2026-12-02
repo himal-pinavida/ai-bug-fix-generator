@@ -1,7 +1,7 @@
 # AI Bug Fix Generator — Backend API
 
 NestJS 10 backend for Story 12. It exposes `POST /api/fix` (validated code/error input proxied to an
-OpenAI-compatible provider) and `GET /health`, with server-generated correlation IDs, structured
+OpenAI-compatible provider, answered with the shared `@ai-fix/types` contract) and `GET /health`, with server-generated correlation IDs, structured
 metadata-only logging, a single error mapper, and a degraded startup mode when no provider key exists.
 
 ## Prerequisites
@@ -53,18 +53,38 @@ Both fields are required non-whitespace strings, each at most 102,400 characters
 rejected. The total JSON body is limited to **102,400 bytes**; a larger body returns **400** with
 `code: "PAYLOAD_TOO_LARGE"` (not body-parser's 413).
 
-Success: **201** with exactly these six fields:
+Success: **201** with exactly seven camelCase content fields plus `meta` (fix-response contract v1,
+defined in [`packages/types`](packages/types/README.md)):
 
 ```json
 {
-  "fixed_code": "function add(a, b) {\n  return a + b;\n}",
+  "fixedCode": "function add(a, b) {\n  return a + b;\n}",
   "explanation": "The operator subtracted instead of adding.",
-  "root_cause": "Wrong arithmetic operator.",
-  "similar_issues": ["Related subtraction/division mistakes"],
-  "test_suggestions": ["Assert add(1, 2) === 3"],
-  "disclaimer": "AI-generated suggestion — review and test before applying."
+  "rootCause": "Wrong arithmetic operator.",
+  "similarIssues": ["Related subtraction/division mistakes"],
+  "testSuggestions": ["Assert add(1, 2) === 3"],
+  "inferredLanguage": "javascript",
+  "disclaimer": "AI-generated suggestion — review and test before applying.",
+  "meta": {
+    "correlationId": "4c2b85e0-72a1-4cc4-be7a-1f8c6f1f6b6a",
+    "schemaVersion": "1.0.0"
+  }
 }
 ```
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `fixedCode` | string | Non-empty corrected code, no markdown fences. |
+| `explanation` | string | Non-empty plain-language explanation, including assumptions. |
+| `rootCause` | string \| null | `null` when the cause could not be determined. |
+| `similarIssues` | string[] | Always an array; may be empty. |
+| `testSuggestions` | string[] | Always an array; may be empty. |
+| `inferredLanguage` | string \| null | Lower-case language name; `null` when unknown (missing/blank model values become `null`). |
+| `disclaimer` | string | Non-empty; the server falls back to the standard notice. |
+| `meta.correlationId` | string | Equal to the `X-Correlation-Id` response header. |
+| `meta.schemaVersion` | `"1.0.0"` | Contract version. |
+
+The request body stays snake_case; only the success body changed (API version `2.0.0`).
 
 Every response includes `X-Correlation-Id` with a server-generated UUID v4. An inbound
 `X-Correlation-Id` is not trusted or reused.
@@ -117,6 +137,22 @@ bodies, pasted code, error text, headers, prompts, provider responses, configura
 messages, or API keys. Error logs retain only the error name, a primitive code, and stack frames with
 the message-bearing first line removed.
 
+## Shared contract package
+
+The response contract lives in the npm workspace package `@ai-fix/types` (`packages/types`): JSDoc'd
+TypeScript interfaces, draft-07 JSON Schemas, the schema version and the standard disclaimer, with no
+dependencies. See [`packages/types/README.md`](packages/types/README.md) for every field, the
+versioning policy and import examples for NestJS and Next.js.
+
+```bash
+npm run build:types  # build packages/types/dist (CommonJS + .d.ts); never edit or commit dist/
+```
+
+The `build`, `typecheck`, `test`, `test:unit` and `test:e2e` scripts build the package first through
+their `pre*` hooks, so any deployment that runs `npm ci && npm run build` builds it too. If you run
+`tsc` or `jest` directly, run `npm run build:types` first. `npm run typecheck` also compiles a Next.js-style consumer
+fixture (bundler module resolution) against the package.
+
 ## Tests
 
 ```bash
@@ -135,6 +171,9 @@ All tests are offline: the `AI_PROVIDER` token is replaced with a recording doub
 - `docs/adr/20261109154411-start-in-degraded-mode-when-openai-api-key-is-missing.md`
 - `docs/adr/20261109154411-correlation-ids-are-server-generated-and-propagated-through-async-local-storage.md`
 - `docs/adr/20261109154411-use-nestjs-axios-http-service-behind-an-ai-provider-adapter.md`
-- `docs/adr/20261109154411-fix-api-wire-contract-and-error-envelope.md`
+- `docs/adr/20261109154411-fix-api-wire-contract-and-error-envelope.md` (its success-response clause
+  is overridden by the next entry)
+- `docs/adr/20261202100913-fix-response-contract-v1-is-camelcase-versioned-and-carries-correlation-metadata.md`
+- `docs/adr/20261202100914-shared-contract-types-live-in-a-dependency-free-npm-workspace-package.md`
 
 The machine-readable contract is in `docs/api/openapi.yaml`.
