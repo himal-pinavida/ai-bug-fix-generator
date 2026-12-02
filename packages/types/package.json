@@ -1,0 +1,25 @@
+{
+  "name": "@ai-fix/types",
+  "version": "1.0.0",
+  "description": "Shared, versioned response contract for the AI Bug Fix Generator (backend and frontend).",
+  "private": true,
+  "license": "MIT",
+  "sideEffects": false,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}
