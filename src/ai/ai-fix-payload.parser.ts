@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { AiFixPayload, STANDARD_AI_DISCLAIMER } from './ai-fix-payload';
+import { STANDARD_AI_DISCLAIMER } from '@ai-fix/types';
+import { AiFixPayload } from './ai-fix-payload';
 import { AiProviderError } from '../errors/ai-provider.error';
 
 function stripMarkdownFences(content: string): string {
@@ -11,9 +12,17 @@ function stripMarkdownFences(content: string): string {
     .trim();
 }
 
+/** Trimmed non-blank string, otherwise undefined. */
+function nonBlank(value: string | null | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : undefined;
+}
+
 /**
- * Parse clean or fenced JSON, validate every required key/type, and guarantee a non-empty disclaimer.
- * All failures become AiProviderError('INVALID_RESPONSE'); the raw content never leaves this function.
+ * Parse clean or fenced JSON, validate every required key/type, guarantee a non-empty disclaimer,
+ * and normalise a missing/blank inferredLanguage to null.
+ * All failures become AiProviderError('INVALID_RESPONSE'); the raw content and validator messages
+ * (which can echo model output) never leave this function.
  */
 export async function parseAiFixPayload(content: unknown): Promise<AiFixPayload> {
   if (typeof content !== 'string' || content.trim() === '') {
@@ -37,7 +46,7 @@ export async function parseAiFixPayload(content: unknown): Promise<AiFixPayload>
     throw new AiProviderError('INVALID_RESPONSE');
   }
 
-  const disclaimer = payload.disclaimer?.trim();
-  payload.disclaimer = disclaimer && disclaimer.length > 0 ? disclaimer : STANDARD_AI_DISCLAIMER;
+  payload.disclaimer = nonBlank(payload.disclaimer) ?? STANDARD_AI_DISCLAIMER;
+  payload.inferredLanguage = nonBlank(payload.inferredLanguage) ?? null;
   return payload;
 }
